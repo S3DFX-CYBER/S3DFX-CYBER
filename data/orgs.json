@@ -1,14 +1,14 @@
 {
- "generated": "2026-11-20",
+ "generated": "2026-12-29",
  "orgs": [
   {
    "login": "TENET-DEV-AI",
-   "prs": 32,
+   "prs": 41,
    "file": "logos/TENET-DEV-AI.png"
   },
   {
    "login": "OWASP",
-   "prs": 11,
+   "prs": 13,
    "file": "logos/OWASP.png"
   },
   {
@@ -30,6 +30,11 @@
    "login": "openclaw",
    "prs": 2,
    "file": "logos/openclaw.png"
+  },
+  {
+   "login": "openai",
+   "prs": 1,
+   "file": "logos/openai.png"
   },
   {
    "login": "accuknox",
@@ -72,7 +77,7 @@
    "file": "logos/google-gemini.png"
   }
  ],
- "org_prs": 67,
- "total_authored_prs": 192,
+ "org_prs": 79,
+ "total_authored_prs": 221,
  "source": "all PRs authored by the user; owners filtered to GitHub type=Organization"
 }

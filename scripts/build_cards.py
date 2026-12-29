@@ -415,18 +415,31 @@ def contributions_content(p):
     s.append(f'<line x1="30" y1="262" x2="{KW-30}" y2="262" stroke="{p["border"]}"/>')
     s.append(txt(30, 294, "CONTRIBUTED TO", "mono400", 9.5, p["accent"], 1.6,
                  motion="f", delay=0.7))
-    ox = 150
-    for i, (login, _, _) in enumerate(ORG_B64):
+    # logo row: fixed 40px pitch while it fits; past that the pitch tightens to
+    # 34px and any remainder becomes a "+N" — the count of organisations only
+    # ever grows, and the row used to fail the build once it did
+    note = f"{ORG_PRS} PULL REQUESTS"
+    note_w = measure("mono400", 9, note, 1.4)
+    right = KW - 30 - note_w - 16
+    n = len(ORG_B64)
+    pitch = 40.0 if n < 2 else min(40.0, (right - 150 - 30) / (n - 1))
+    show = n
+    if pitch < 34:
+        pitch = 34.0
+        show = max(1, int((right - 150 - 30) // pitch) + 1)
+    ox = 150.0
+    for i, (login, _, _) in enumerate(ORG_B64[:show]):
         s.append(wrap_motion(
             f'<circle cx="{ox+15:.1f}" cy="293" r="15" fill="none" stroke="{p["ring"]}"/>'
             f'<use xlink:href="#org-{i}" href="#org-{i}" x="{ox:.1f}" y="278"/>',
             "f", round(0.7 + i*0.04, 2)))
-        ox += 40
-    note = f"{ORG_PRS} PULL REQUESTS"
-    note_w = measure("mono400", 9, note, 1.4)
-    if ox - 10 > KW - 30 - note_w - 20:
-        ISSUES.append(f"org logo row collides with the count: {ox-10:.0f} vs "
-                      f"{KW - 30 - note_w - 20:.0f}")
+        ox += pitch
+    if show < n:
+        s.append(txt(ox - pitch + 34, 296, f"+{n - show}", "mono400", 10,
+                     p["muted"], 0.6, motion="f", delay=0.9))
+    if ox - pitch + 30 > right + 0.5:
+        ISSUES.append(f"org logo row collides with the count: {ox - pitch + 30:.0f} "
+                      f"vs {right:.0f}")
     s.append(txt(KW - 30, 294, note, "mono400", 9, p["muted"],
                  1.4, anchor="end", motion="f", delay=0.9))
     return "".join(s)
