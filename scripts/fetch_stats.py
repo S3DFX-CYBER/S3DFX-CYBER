@@ -8,6 +8,7 @@ nothing on the page is a hand-typed snapshot that quietly goes stale.
 
 Writes: data/stats.json
 """
+import datetime as dt
 import json
 import os
 import sys
@@ -59,7 +60,8 @@ def main():
         sys.exit("no repos fetched — refusing to overwrite stats.json")
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    json.dump({"repos": rows}, open(OUT, "w"), indent=1)
+    json.dump({"generated": dt.date.today().isoformat(), "repos": rows},
+              open(OUT, "w"), indent=1)
     print(f"\n{len(rows)} repos -> {os.path.relpath(OUT)}")
 
 

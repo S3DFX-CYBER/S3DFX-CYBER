@@ -68,6 +68,11 @@ def contrast(a, b):
     la, lb = _lum(a), _lum(b)
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
+# ---------------------------------------------------------------- the CVEs
+# One list, so the hero chips, the DISCLOSED card and the alt text never drift.
+CVES = ["CVE-2026-40316", "CVE-2026-159082"]
+CVE_LINE = " · ".join(CVES)
+
 MOTION = f"""
 @keyframes d-swap{{0%,{HOLD}%{{opacity:1;animation-timing-function:{EASE}}}{MID}%,{BACK}%{{opacity:0;animation-timing-function:{EASE}}}100%{{opacity:1}}}}
 @keyframes l-swap{{0%,{HOLD}%{{opacity:0;animation-timing-function:{EASE}}}{MID}%,{BACK}%{{opacity:1;animation-timing-function:{EASE}}}100%{{opacity:0}}}}
@@ -290,17 +295,20 @@ def hero_content(p):
         rect(P, 268, 120, 3, p["accent"], rx=1.5, fill_opacity=0.95) +
         rect(P + 74, 268, 46, 3, p["accent2"], rx=1.5, fill_opacity=0.95), "r", 0.45))
 
-    chips = [("CVE-2026-40316", p["accent"]), ("OWASP LLM09 CO-LEAD", p["accent2"]),
-             ("OWASP BLT", p["accent"])]
+    # four chips now (two CVEs), so the row runs a touch tighter to clear the portrait
+    CH_FS, CH_TR, CH_PAD, CH_GAP = 10.5, 0.8, 28, 8
+    chips = [(c, p["accent"]) for c in CVES] + [
+        ("OWASP LLM09 CO-LEAD", p["accent2"]), ("OWASP BLT", p["accent"])]
     cx = P
     for i, (label, col) in enumerate(chips):
-        tw = fit(label, "mono400", 11, 260, 1.0, "hero chip")
-        cw = tw + 34
+        tw = fit(label, "mono400", CH_FS, 260, CH_TR, "hero chip")
+        cw = tw + CH_PAD
         inner = (rect(cx, 284, cw, 30, p["chip"], rx=6, stroke=p["border"], stroke_width=1) +
-                 dot(cx + 13, 299, 3, col) +
-                 txt(cx + 22, 303.5, label, "mono400", 11, p["ink"], 1.0))
+                 dot(cx + 12, 299, 3, col) +
+                 txt(cx + 20, 303.5, label, "mono400", CH_FS, p["ink"], CH_TR))
         s.append(wrap_motion(inner, "r", round(0.55 + i*0.08, 2)))
-        cx += cw + 10
+        cx += cw + CH_GAP
+    cx -= CH_GAP
     if cx > 600:
         ISSUES.append(f"hero chips overflow: {cx:.0f} > 600")
 
@@ -389,8 +397,10 @@ def contributions_content(p):
 
     _bd = d["busiest"]["date"]
     _pretty = f"{int(_bd[8:10])} {MONTHS[int(_bd[5:7]) - 1].upper()} {_bd[:4]}"
-    row = [("CURRENT STREAK", f"{d['current_streak']} DAYS"),
-           ("LONGEST STREAK", f"{d['longest_streak']} DAYS"),
+    def days_(n):
+        return f"{n} DAY" if n == 1 else f"{n} DAYS"
+    row = [("CURRENT STREAK", days_(d['current_streak'])),
+           ("LONGEST STREAK", days_(d['longest_streak'])),
            ("BUSIEST DAY", f"{d['busiest']['count']} ON {_pretty}")]
     bx = 30
     for i, (lab, val) in enumerate(row):
@@ -458,11 +468,13 @@ def title_content(p):
 
 # ================================================================ REPOS
 REPO_W, REPO_H = 293.333, 200
-def repo_content(p, idx, name, desc, foot, link):
+def repo_content(p, idx, name, desc, foot, link, lang=None):
     RW, RH = REPO_W, REPO_H
     s = [card_bg(RW, RH, p, r=14, surface=True)]
     s.append(txt(24, 40, idx, "mono400", 10.5, p["accent"], 2.0, motion="f", delay=0.1))
-    s.append(txt(RW - 24, 40, "REPO", "mono400", 10.5, p["faint"], 2.0, anchor="end"))
+    tag = (lang or "REPO").upper()
+    s.append(txt(RW - 24, 40, tag, "mono400", 10.5, p["faint"], 2.0, anchor="end"))
+    fit(tag, "mono400", 10.5, RW - 90, 2.0, f"repo {name} tag")
     ns = 19 if measure("geist600", 19, name) <= RW - 48 else 16
     s.append(txt(24, 74, name, "geist600", ns, p["ink"], -0.3, motion="r", delay=0.2))
     fit(name, "geist600", ns, RW - 44, -0.3, f"repo {name} title")
@@ -473,8 +485,11 @@ def repo_content(p, idx, name, desc, foot, link):
         y += 19
     s.append(f'<line x1="24" y1="{RH-40}" x2="{RW-24:.0f}" y2="{RH-40}" stroke="{p["border"]}"/>')
     s.append(txt(24, RH - 17, foot, "mono400", 10, p["accent"], 0.8))
-    fit(foot, "mono400", 10, RW - 150, 0.8, f"repo {name} foot")
     s.append(txt(RW - 24, RH - 17, link, "mono400", 9.5, p["link"], 0.4, anchor="end"))
+    # the two footer strings share one line: measure the link, then fit the foot
+    # into what is left of it — a long language name used to run into the URL
+    link_w = measure("mono400", 9.5, link, 0.4)
+    fit(foot, "mono400", 10, RW - 48 - link_w - 12, 0.8, f"repo {name} foot")
     fit(link, "mono400", 9.5, 140, 0.4, f"repo {name} link")
     return "".join(s)
 
@@ -538,35 +553,43 @@ _FM = repo_stat("FindMyGSoC")
 _TN = repo_stat("TENET-AI")
 _CS = repo_stat("Claude-Skills-Security")
 
-STATS = [(1, "DISCLOSED", "1", "CVE-2026-40316", "public vulnerability credit"),
+STATS = [(1, "DISCLOSED", f"{len(CVES)}", CVE_LINE, "public vulnerability credits"),
          (2, "STANDARD", "LLM09", "OWASP Top 10 for LLMs", "co-lead, 2026 edition"),
          (3, "SHIPPED", f"{_FM['stars']}", "FindMyGSoC", "stars, most-starred repo")]
+# the language sits in the card's top-right tag; the footer keeps only what moves
 REPOS = [("01", "FindMyGSoC",
           "Filter all 184 selected GSoC orgs by stack, language and domain. No install.",
-          f"{_FM['language'] or 'HTML'} · {_FM['stars']} STARS", "findmygsoc.vercel.app"),
+          f"{_FM['stars']} STARS", "findmygsoc.vercel.app", _FM["language"] or "HTML"),
          ("02", "TENET-AI",
           "LLM firewall: blocks prompt injection, jailbreaks and data extraction under 10ms.",
-          f"{_TN['language'] or 'Python'} · {_TN['stars']} STARS", "tenet-aiorg.vercel.app"),
+          f"{_TN['stars']} STARS", "tenet-aiorg.vercel.app", _TN["language"] or "Python"),
          ("03", "Claude-Skills-Security",
           "A production-grade security skill for AI agents.",
-          f"SKILL · {_CS['stars']} STARS", "github")]
+          f"{_CS['stars']} STARS", "github", _CS["language"] or "SKILL")]
 
 def build(name, keys, title, fn, w, h, shared=""):
     d, l = fn(PAL["dark"]), fn(PAL["light"])
     body = (svg_open(w, h, keys, title) + shared +
             f'<g class="lay-d">{d}</g><g class="lay-l">{l}</g>')
+    # every family the card asks for must be embedded in it: an unembedded
+    # family silently falls back to a system font with different widths
+    have = {FONTS[k][1] for k in keys}
+    for fam in set(re.findall(r'font-family="([^"]+)"', body)):
+        if fam not in have:
+            ISSUES.append(f"{name}: '{fam}' used but not embedded — add its key to build()")
     sizes[name] = write(name, d, l, w, h, body)
 
-build("hero.svg", ["geist600", "geist400", "mono400"],
+build("hero.svg", ["geist600", "geist400", "mono400", "serif400", "serifit"],
       "Savio Dsouza — AppSec engineer and AI security researcher in Mumbai. "
-      "CVE-2026-40316. Co-lead of OWASP Top 10 for LLM Applications, LLM09:2026.",
+      f"{CVE_LINE}. Co-lead of OWASP Top 10 for LLM Applications, LLM09:2026.",
       hero_content, HERO_W, HERO_H, HERO_SHARED)
 
 if DATAJ:
     _orgs = ", ".join(l for l, _, _ in ORG_B64)
-    build("contributions-graph.svg", ["geist600", "geist400", "mono400"],
+    build("contributions-graph.svg", ["geist600", "geist400", "mono400", "serif400", "serifit"],
           f"Contribution graph: {DATAJ['total']} contributions in the last 12 months, "
-          f"current streak {DATAJ['current_streak']} days, longest streak "
+          f"current streak {DATAJ['current_streak']} "
+          f"day{'s' if DATAJ['current_streak'] != 1 else ''}, longest streak "
           f"{DATAJ['longest_streak']} days. Contributed to {len(ORG_B64)} "
           f"organisations: {_orgs}.",
           contributions_content, CON_W, CON_H, ORG_SHARED)
@@ -580,9 +603,9 @@ for i, l, v, a, b in STATS:
 build("title.svg", ["geist600", "mono400"], "What I'm building",
       title_content, TIT_W, TIT_H)
 
-for idx, n, d_, f_, lk in REPOS:
+for idx, n, d_, f_, lk, lg in REPOS:
     build(f"repo-{idx}.svg", ["geist600", "geist400", "mono400"], f"{n}: {d_} {f_}",
-          (lambda idx=idx, n=n, d_=d_, f_=f_, lk=lk: lambda p: repo_content(p, idx, n, d_, f_, lk))(),
+          (lambda idx=idx, n=n, d_=d_, f_=f_, lk=lk, lg=lg: lambda p: repo_content(p, idx, n, d_, f_, lk, lg))(),
           REPO_W, REPO_H)
 
 build("stack.svg", ["geist400", "mono400"],

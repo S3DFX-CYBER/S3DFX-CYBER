@@ -1,26 +1,25 @@
 {
- "generated": "2026-11-21",
  "repos": [
   {
    "owner": "S3DFX-CYBER",
    "repo": "FindMyGSoC",
-   "stars": 180,
-   "language": "HTML",
-   "forks": 571
+   "stars": 203,
+   "forks": 572,
+   "language": "HTML"
   },
   {
    "owner": "TENET-DEV-AI",
    "repo": "TENET-AI",
-   "stars": 14,
-   "language": "TypeScript",
-   "forks": 38
+   "stars": 15,
+   "forks": 38,
+   "language": "Python"
   },
   {
    "owner": "S3DFX-CYBER",
    "repo": "Claude-Skills-Security",
    "stars": 8,
-   "language": null,
-   "forks": 1
+   "forks": 1,
+   "language": "Shell"
   }
  ]
 }
