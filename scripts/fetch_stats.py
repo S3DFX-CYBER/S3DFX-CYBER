@@ -38,14 +38,17 @@ def get(url):
 
 
 def main():
-    rows = []
+    rows, failed = [], []
     for owner, repo in REPOS:
         try:
             d = get(f"https://api.github.com/repos/{owner}/{repo}")
         except urllib.error.HTTPError as e:
             if e.code == 403:
                 sys.exit("rate limited — set GITHUB_TOKEN and retry")
-            print(f"  skip {owner}/{repo}: HTTP {e.code}")
+            failed.append(f"{owner}/{repo} (HTTP {e.code})")
+            continue
+        except urllib.error.URLError as e:
+            failed.append(f"{owner}/{repo} ({e.reason})")
             continue
         rows.append({
             "owner": owner,
@@ -56,8 +59,11 @@ def main():
         })
         print(f"  {owner}/{repo:26s} {d.get('stargazers_count'):>4} stars  {d.get('language')}")
 
-    if not rows:
-        sys.exit("no repos fetched — refusing to overwrite stats.json")
+    # a partial snapshot is worse than none: a missing row renders as "?" on
+    # the card and the workflow would commit it, so keep the previous file
+    if failed:
+        sys.exit("incomplete snapshot — keeping the previous stats.json: "
+                 + ", ".join(failed))
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump({"generated": dt.date.today().isoformat(), "repos": rows},

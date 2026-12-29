@@ -26,7 +26,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install renderer dependencies
-        run: pip install --quiet fonttools pillow
+        run: "pip install --quiet --only-binary :all: fonttools==4.69.1 pillow==13.0.0"
 
       - name: Refresh data
         env:
