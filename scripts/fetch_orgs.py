@@ -78,8 +78,10 @@ def main():
         try:
             who = api(f"https://api.github.com/users/{login}")
         except Exception as e:
-            print(f"  skip {login}: {e}")
-            continue
+            # never drop an owner on a failed lookup: that would shorten the
+            # list and the PR count and the workflow would commit it as a
+            # successful refresh — fail the run and keep the last snapshot
+            sys.exit(f"lookup failed for {login}: {e} — keeping the previous orgs.json")
         if who.get("type") != "Organization":
             print(f"  skip {login}: type={who.get('type')}")
             continue
